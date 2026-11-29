@@ -1,5 +1,5 @@
 PROG = Whisper_Subtitles
-SRCS = axiswhisper.c transcript.c webapi.c mqtt.c settings.c
+SRCS = axiswhisper.c transcript.c webapi.c mqtt.c settings.c param_lines.c
 PKGS = glib-2.0 gio-2.0 axparameter libcurl
 # axoverlay, cairo and libpipewire-0.3 are dlopen'd (optional), so only their
 # headers are needed; the app still runs without video or local audio.

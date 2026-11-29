@@ -33,6 +33,7 @@
 #include <axparameter.h>
 #include <curl/curl.h>
 
+#include "param_lines.h"
 #include "whisper.h"
 
 #include "mqtt.h"
@@ -1931,6 +1932,7 @@ int main(void) {
     GError *perr = NULL;
     AXParameter *params = ax_parameter_new(APP_NAME, &perr);
     if (params != NULL) {
+        param_lines_watch(params);
         for (guint i = 0; i < G_N_ELEMENTS(tuning_params); i++)
             load_and_watch(params, tuning_params[i]);
     } else {
