@@ -10,6 +10,8 @@
 Live speech-to-text, running **entirely on the camera**. No cloud services, no
 external server, no network dependencies.
 
+**[Visit the Homepage](https://mo3he.github.io/Axis-Whisper/)**
+
 > **Disclaimer:** Independent, community-developed ACAP package. Not an official
 > Axis product and not affiliated with, endorsed by, or supported by Axis
 > Communications AB or the whisper.cpp project. Use at your own risk.
