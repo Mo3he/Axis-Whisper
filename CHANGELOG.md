@@ -5,9 +5,9 @@ links to its full release notes on GitHub.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## 1.9.7 - 2026-11-29
+## 1.9.6-1 - 2026-11-30
 
-- Update to upstream 1.9.6.
+- Changes to the app; still upstream 1.9.6.
 - Settings can no longer hold a line break, whoever set it (settings page,
   API or `param.cgi`): the app removes it within 30 s. AXIS OS cannot read a
   line break back from a setting, so the next install or upgrade failed,
