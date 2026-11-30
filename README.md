@@ -54,7 +54,6 @@ published over an HTTP API and MQTT.
 ## Compatibility
 
 - **AXIS OS:** 12.x through 13.
-- **Verified on AXIS OS 13** (13.0.0, aarch64).
 - **Architecture:** `aarch64` only (ARTPEC-8/9 recommended; Whisper inference is
   too slow to be useful on armv7 devices, so no arm build is provided).
 - **Requires:** a microphone, either built-in or connected to audio-in (with **audio
@@ -65,6 +64,18 @@ The app also runs on devices **without a video pipeline or a local microphone**
 (for example recorders such as the AXIS S3008): it transcribes remote audio and
 publishes to the HTTP API and MQTT. On-screen subtitles are only shown where the
 device has a video overlay.
+
+### Tested on
+
+Device tests of v1.9.7 (2026-11-30) on real cameras:
+
+| Device | AXIS OS | Architecture | Result |
+|---|---|---|---|
+| AXIS P3288-LV Dome Camera | 12.11.77 | aarch64 | passed |
+| AXIS D6310 Air Quality Sensor | 13.0.114 | aarch64 | passed (3 skipped) |
+| AXIS M3098-LV Dome Camera | 13.0.114 | aarch64 | passed |
+
+The D6310 is too slow for live transcription: the app reports that it is falling behind, and the transcription tests are skipped there.
 
 ## Installation
 
