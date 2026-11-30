@@ -67,15 +67,12 @@ device has a video overlay.
 
 ### Tested on
 
-Device tests of v1.9.7 (2026-11-30) on real cameras:
+Device tests of v1.9.6-1 (2026-11-30) on real cameras:
 
 | Device | AXIS OS | Architecture | Result |
 |---|---|---|---|
 | AXIS P3288-LV Dome Camera | 12.11.77 | aarch64 | passed |
-| AXIS D6310 Air Quality Sensor | 13.0.114 | aarch64 | passed (3 skipped) |
-| AXIS M3098-LV Dome Camera | 13.0.114 | aarch64 | passed |
-
-The D6310 is too slow for live transcription: the app reports that it is falling behind, and the transcription tests are skipped there.
+| AXIS M3098-LV Dome Camera | 13.0.114 | aarch64 | passed (1 skipped) |
 
 ## Installation
 
