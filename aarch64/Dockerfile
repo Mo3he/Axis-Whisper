@@ -46,5 +46,19 @@ RUN mkdir -p whisper/lib whisper/include && \
     cp /opt/build/whisper.cpp/include/whisper.h whisper/include/ && \
     cp /opt/build/whisper.cpp/ggml/include/*.h whisper/include/ && \
     cp /opt/model/${MODEL} .
+# The camera shows only the package's LICENSE, so whisper.cpp's license
+# (from the source that was built) and the model's go into it, after the
+# app's own license.
+RUN { printf '\n\n==== Third-party software in this package ====\n\n'; \
+      printf 'whisper.cpp and ggml %s, linked into the app.\n' "$WHISPER_VERSION"; \
+      printf 'Source: https://github.com/ggml-org/whisper.cpp/tree/%s\n' "$WHISPER_VERSION"; \
+      printf 'License: MIT, below.\n\n'; \
+      cat /opt/build/whisper.cpp/LICENSE; \
+      printf '\n\n---- %s ----\n\n' "$MODEL"; \
+      printf 'The Whisper model by OpenAI, converted to ggml by the whisper.cpp project.\n'; \
+      printf 'Source: https://huggingface.co/ggerganov/whisper.cpp\n'; \
+      printf 'Original: https://github.com/openai/whisper\n'; \
+      printf 'License: MIT, below.\n\n'; \
+      curl -fsSL https://raw.githubusercontent.com/openai/whisper/v20250625/LICENSE; } >> LICENSE
 RUN . /opt/axis/acapsdk/environment-setup* && \
     acap-build . -a ${MODEL}
