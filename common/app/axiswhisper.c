@@ -34,6 +34,7 @@
 #include <curl/curl.h>
 
 #include "param_lines.h"
+#include "textfilter.h"
 #include "whisper.h"
 
 #include "mqtt.h"
@@ -1210,59 +1211,6 @@ static int read_frame(uint64_t *next, int16_t *frame) {
     return dropped;
 }
 
-/* Non-speech tags whisper emits on silence or music: a whole line in [], () or
- * **, or any line starting with a musical note. Mere parentheticals are kept. */
-static bool is_nonspeech_annotation(const char *text) {
-    if (text == NULL || text[0] == '\0')
-        return true;
-    /* Musical notes (U+2669..U+266C) share the UTF-8 prefix E2 99. */
-    if ((unsigned char)text[0] == 0xE2 && (unsigned char)text[1] == 0x99)
-        return true;
-    size_t len = strlen(text);
-    if (len >= 2) {
-        if (text[0] == '[' && text[len - 1] == ']')
-            return true;
-        if (text[0] == '(' && text[len - 1] == ')')
-            return true;
-        /* Asterisk-wrapped stage directions, e.g. "*crying*", "*cackling*". */
-        if (text[0] == '*' && text[len - 1] == '*')
-            return true;
-    }
-    return false;
-}
-
-/* Whisper's repetition loops ("Long day. Long day. ...") on quiet audio.
- * Conservative so real repetitive speech (numbers, counting) survives. */
-static bool looks_repetitive(const char *text) {
-    gchar **words = g_strsplit(text, " ", -1);
-    int total = 0;
-    for (int i = 0; words[i] != NULL; i++)
-        if (words[i][0] != '\0')
-            total++;
-    if (total < 16) {
-        g_strfreev(words);
-        return false;
-    }
-    int distinct = 0;
-    for (int i = 0; words[i] != NULL; i++) {
-        if (words[i][0] == '\0')
-            continue;
-        bool seen = false;
-        for (int j = 0; j < i; j++) {
-            if (words[j][0] != '\0' &&
-                g_ascii_strcasecmp(words[i], words[j]) == 0) {
-                seen = true;
-                break;
-            }
-        }
-        if (!seen)
-            distinct++;
-    }
-    g_strfreev(words);
-    /* <= 20% unique words over a long phrase => hallucinated loop */
-    return distinct * 5 <= total;
-}
-
 /* Writes the text to out even when filtered (for logging); returns true only
  * when it is displayable. out_ms (optional) gets the inference time. */
 static bool transcribe_buffer(struct whisper_context *ctx,
@@ -1355,8 +1303,11 @@ static bool transcribe_buffer(struct whisper_context *ctx,
     g_strstrip(text);
     g_strlcpy(out, text, out_sz);
 
-    if (text[0] == '\0' || is_nonspeech_annotation(text) ||
-        looks_repetitive(text))
+    /* A looped sentence ("A. B. A. B. A.") is kept once; a loop that is
+     * still repetitive after that (one word over and over) is dropped. */
+    if (tf_looks_repetitive(text) && tf_collapse_repeats(text))
+        g_strlcpy(out, text, out_sz);
+    if (text[0] == '\0' || tf_is_nonspeech(text) || tf_looks_repetitive(text))
         return false;
     return true;
 }

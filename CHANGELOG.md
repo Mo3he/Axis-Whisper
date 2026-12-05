@@ -5,6 +5,15 @@ links to its full release notes on GitHub.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## 1.9.6-2 - 2026-12-05
+
+- Changes to the app; still upstream 1.9.6.
+- A sentence whisper repeats in a loop ("Good morning. Good morning. Good
+  mor...") is now shown once instead of being dropped. Before, the whole
+  transcript was discarded as a hallucination, so speech that was heard
+  correctly never reached the subtitles, the API or MQTT. A loop of single
+  words is still dropped.
+
 ## 1.9.6-1 - 2026-11-30
 
 - Changes to the app; still upstream 1.9.6.
