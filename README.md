@@ -123,8 +123,8 @@ Subtitles > App log**): lines like `utterance discarded: ... speech frames
 The same settings can be read and changed via VAPIX `param.cgi`, e.g.:
 
 ```sh
-curl --anyauth -u admin:pass "http://<camera>/axis-cgi/param.cgi?action=update\
-&Whisper_Subtitles.MicSensitivity=High"
+curl --anyauth -u admin:pass 'http://<camera>/axis-cgi/param.cgi?action=update'\
+'&Whisper_Subtitles.MicSensitivity=High'
 ```
 
 ### Subtitle appearance
@@ -194,10 +194,10 @@ Settings, or via VAPIX):
 | `RemoteAudioPass` | `...`           |                                          |
 
 ```sh
-curl --digest -u admin:pass "http://<camera>/axis-cgi/param.cgi?action=update\
-&Whisper_Subtitles.RemoteAudioHost=192.168.0.246\
-&Whisper_Subtitles.RemoteAudioUser=admin\
-&Whisper_Subtitles.RemoteAudioPass=secret"
+curl --digest -u admin:pass 'http://<camera>/axis-cgi/param.cgi?action=update'\
+'&Whisper_Subtitles.RemoteAudioHost=192.168.0.246'\
+'&Whisper_Subtitles.RemoteAudioUser=admin'\
+'&Whisper_Subtitles.RemoteAudioPass=secret'
 ```
 
 Restart the app after changing parameters. The app configures the remote device
@@ -216,8 +216,8 @@ to the camera's writable storage, cached, and loaded in preference to the bundle
 model.
 
 ```sh
-curl --anyauth -u admin:pass "http://<camera>/axis-cgi/param.cgi?action=update\
-&Whisper_Subtitles.ModelUrl=https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en-q5_1.bin"
+curl --anyauth -u admin:pass 'http://<camera>/axis-cgi/param.cgi?action=update'\
+'&Whisper_Subtitles.ModelUrl=https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en-q5_1.bin'
 ```
 
 For a multilingual model, also set `Language` (or `auto`) and, if you want

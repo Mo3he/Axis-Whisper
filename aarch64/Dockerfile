@@ -4,7 +4,7 @@ ARG UBUNTU_VERSION=24.04
 ARG REPO=axisecp
 ARG SDK=acap-native-sdk
 
-FROM ${REPO}/${SDK}:${VERSION}-${ARCH}-ubuntu${UBUNTU_VERSION}
+FROM $REPO/$SDK:$VERSION-$ARCH-ubuntu$UBUNTU_VERSION
 
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive \
     apt-get install -y --no-install-recommends \
@@ -14,7 +14,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive \
 # --- whisper.cpp: static CPU-only libs cross-compiled with the SDK toolchain
 ARG WHISPER_VERSION=v1.9.6
 WORKDIR /opt/build
-RUN git clone --depth 1 --branch ${WHISPER_VERSION} \
+RUN git clone --depth 1 --branch $WHISPER_VERSION \
         https://github.com/ggml-org/whisper.cpp.git
 RUN . /opt/axis/acapsdk/environment-setup* && \
     cd whisper.cpp && \
@@ -34,8 +34,8 @@ RUN . /opt/axis/acapsdk/environment-setup* && \
 # ARTPEC-8/9; small.en is too slow for live captions. Any ggml-*.bin is detected.
 ARG MODEL=ggml-base.en-q5_1.bin
 RUN mkdir -p /opt/model && \
-    curl -fsSL -o /opt/model/${MODEL} \
-        "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${MODEL}"
+    curl -fsSL -o /opt/model/$MODEL \
+        "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$MODEL"
 
 # --- Building the ACAP application
 COPY common/app /opt/app/
@@ -45,7 +45,7 @@ RUN mkdir -p whisper/lib whisper/include && \
     cp $(find /opt/build/whisper.cpp/build -name 'lib*.a') whisper/lib/ && \
     cp /opt/build/whisper.cpp/include/whisper.h whisper/include/ && \
     cp /opt/build/whisper.cpp/ggml/include/*.h whisper/include/ && \
-    cp /opt/model/${MODEL} .
+    cp /opt/model/$MODEL .
 # The camera shows only the package's LICENSE, so whisper.cpp's license
 # (from the source that was built) and the model's go into it, after the
 # app's own license.
@@ -61,4 +61,4 @@ RUN { printf '\n\n==== Third-party software in this package ====\n\n'; \
       printf 'License: MIT, below.\n\n'; \
       curl -fsSL https://raw.githubusercontent.com/openai/whisper/v20250625/LICENSE; } >> LICENSE
 RUN . /opt/axis/acapsdk/environment-setup* && \
-    acap-build . -a ${MODEL}
+    acap-build . -a $MODEL
