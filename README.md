@@ -53,7 +53,7 @@ published over an HTTP API and MQTT.
 
 ## Compatibility
 
-- **AXIS OS:** 12.x through 13.
+- **AXIS OS:** 12.10.68 through 13.
 - **Architecture:** `aarch64` only (ARTPEC-8/9 recommended; Whisper inference is
   too slow to be useful on armv7 devices, so no arm build is provided).
 - **Requires:** a microphone, either built-in or connected to audio-in (with **audio
@@ -93,7 +93,8 @@ live view, recordings, and every stream profile.
 Open **Apps > Whisper Subtitles > Settings** in the camera web UI to tune the app
 for your environment. Most changes apply live (no restart needed). The
 exceptions, which take effect when the app is restarted, are *Subtitle position*,
-*Custom model URL*, and the *HTTP API* and *MQTT* settings.
+*Custom model URL*, *Microphone input*, the remote audio *Source host*,
+*Username* and *Password*, and the *HTTP API* and *MQTT* settings.
 
 Settings are stored by the app itself (in its own data directory), so the
 Settings page works on every device, including recorders that do not serve the
@@ -108,12 +109,15 @@ VAPIX `param.cgi` parameter system.
 | `SubtitleDurationSec` | 6        | How long a subtitle stays on screen after the last speech.              |
 | `FontScale`           | Medium   | Subtitle text size (Small / Medium / Large).                            |
 | `SubtitlePosition`    | Bottom   | Place the subtitle bar at the Bottom or Top of the frame.               |
+| `StreamingCaptions`   | yes      | Live partial captions, built up as the person speaks.                   |
 
 If you are talking but nothing appears, check the app log (**Apps > Whisper
 Subtitles > App log**): lines like `utterance discarded: ... speech frames
 (gate ...)` mean speech is below the gate, so raise `MicSensitivity`.
 
-The same settings can be read and changed via VAPIX `param.cgi`, e.g.:
+Saves from the Settings page go only to the app's own file, so `param.cgi` does
+not show them. A setting can also be changed live via VAPIX `param.cgi`, but the
+change is lost when the app restarts, because the stored file value wins:
 
 ```sh
 curl --anyauth -u admin:pass 'http://<camera>/axis-cgi/param.cgi?action=update'\
@@ -157,7 +161,7 @@ mic as several PipeWire sources: a fully processed node (`AudioDevice0Input0`,
 with the device's gain/AGC), one or more raw variants
 (`AudioDevice0Input0.Unprocessed`, `AudioDevice0Input0.Uncompressed`), and a
 silent `dummy-source` fallback. The app prefers the processed node, which is what
-you want in almost all cases, so **leave `Local audio input` empty**.
+you want in almost all cases, so **leave `Microphone input` empty**.
 
 You only need this setting on a device with more than one microphone, or to force
 a specific raw feed. Enter **part of the source name** (case-insensitive):
@@ -253,7 +257,8 @@ curl --anyauth -u admin:pass -N http://<camera>/local/Whisper_Subtitles/api/stre
 ## MQTT
 
 The app can publish each transcription to an MQTT broker (MQTT 3.1.1, QoS 0).
-Configure it from the Settings page or via `param.cgi`, then restart the app.
+Configure it from the Settings page, then restart the app. Non-secret values are
+saved to the app's own file at first start and override `param.cgi` after that.
 
 | Parameter             | Default             | Meaning                                        |
 |-----------------------|---------------------|------------------------------------------------|
@@ -274,15 +279,18 @@ automatically with backoff if the broker connection drops.
 
 ## Ports & security
 
-The app does not open its own network ports. The HTTP API is served through the
-camera's own web server, so it inherits the device's authentication and TLS (any
-user with *viewer* rights or higher). The optional MQTT client is outbound only.
+The app opens no network ports of its own on the camera's interfaces. Its two
+HTTP servers listen on loopback only, behind the camera's web server, so they
+inherit the device's authentication and TLS: the HTTP API on `127.0.0.1:2721`
+(any user with *viewer* rights or higher) and the Settings page's API on
+`127.0.0.1:2722` (admin only). The optional MQTT client is outbound only.
 
 > By default a TLS connection to the MQTT broker does **not** validate the
 > broker's certificate, which suits self-signed brokers on a trusted network. Set
-> `MqttTlsVerify=yes` to require a valid certificate chain. The broker password
-> is stored with the device's protected `password` parameter type (like
-> `RemoteAudioPass`).
+> `MqttTlsVerify=yes` to require a valid certificate chain. A broker or remote
+> audio password set through `param.cgi` is stored with the device's protected
+> `password` parameter type. A password saved on the Settings page is stored in
+> plain text in the app's `localdata/settings.conf`, which the app reads first.
 
 ## Build from source
 
