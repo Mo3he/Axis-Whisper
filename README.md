@@ -153,8 +153,11 @@ it a hint before each phrase (whisper's initial prompt), so names, places and
 site words are more likely to be spelled your way. It is a hint, not a rule:
 a word can still come out wrong.
 
-- Write a short list or sentence in the spoken language, up to 500 bytes (about
-  500 English letters). Longer text is cut.
+- Write a short list or sentence in the spoken language, up to 500 bytes: 500
+  English letters, but only about 250 Cyrillic or 160 Chinese characters. The
+  Settings page refuses longer text; set another way, the rest is cut off.
+- Put the most important words last. Whisper reads only the last 223 tokens
+  (pieces of words), so in a long list the first words can be ignored.
 - Keep it short: a long list makes each phrase slower to transcribe, and noise
   is more likely to come out as words from the list.
 - The hint can also make whisper drop part of a phrase. If captions get shorter

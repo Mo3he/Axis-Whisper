@@ -1841,10 +1841,11 @@ static gboolean is_secret_setting(const char *name) {
 }
 
 /* A non-empty settings-file value wins; else fall back to axparameter, where
- * unset or secret values may still live. Caller frees. */
+ * unset or secret values may still live. An emptied InitialPrompt stays empty:
+ * the page is the only place that shows it. Caller frees. */
 static gchar *setting_read(AXParameter *params, const char *name) {
     gchar *v = settings_get(name);
-    if (v != NULL && v[0] != '\0')
+    if (v != NULL && (v[0] != '\0' || g_strcmp0(name, "InitialPrompt") == 0))
         return v;
     g_free(v);
     return param_get(params, name);
