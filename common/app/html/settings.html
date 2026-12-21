@@ -194,6 +194,12 @@
         <input type="text" id="Language" autocomplete="off">
       </div>
       <div class="row">
+        <label>Names and terms
+          <span class="hint">Words the camera will hear often, so they are spelled your way, for example: Kathryn, Dock 4, Brightwell. Leave empty for no hint.</span>
+        </label>
+        <input type="text" id="InitialPrompt" maxlength="500" autocomplete="off">
+      </div>
+      <div class="row">
         <label>Translate to English
           <span class="hint">Translate speech to English (multilingual models only).</span>
         </label>
@@ -342,7 +348,7 @@
     "MicSensitivity", "SilenceTimeoutMs", "MinSpeechMs", "MaxUtteranceSec",
     "SubtitleDurationSec", "FontScale", "SubtitlePosition", "StreamingCaptions",
     "SubtitlesEnabled", "MaxLines", "BarHeightPct", "BackgroundOpacity",
-    "TextColor", "InferenceThreads", "Language", "Translate", "MaxTokens",
+    "TextColor", "InferenceThreads", "Language", "InitialPrompt", "Translate", "MaxTokens",
     "TemperatureFallback", "ModelUrl", "NoiseGuardMargin", "MinSignalPeak",
     "MaxGain", "StreamStepMs", "ApiEnabled", "MqttEnabled", "MqttHost",
     "MqttPort", "MqttTls", "MqttTlsVerify", "MqttUser", "MqttPass", "MqttTopic",

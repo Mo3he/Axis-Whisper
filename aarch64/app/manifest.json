@@ -148,6 +148,11 @@
           "type": "bool:no,yes"
         },
         {
+          "name": "InitialPrompt",
+          "default": "",
+          "type": "string"
+        },
+        {
           "name": "MaxTokens",
           "default": "64",
           "type": "int"

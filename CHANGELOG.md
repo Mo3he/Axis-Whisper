@@ -5,6 +5,12 @@ links to its full release notes on GitHub.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## Unreleased
+
+- New **Names and terms** setting (`InitialPrompt`): a list of names and site
+  words that helps whisper spell them your way. It is empty by default, which
+  works as before.
+
 ## 1.9.6-2 - 2026-12-05
 
 - Changes to the app; still upstream 1.9.6.
