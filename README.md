@@ -88,6 +88,10 @@ the video.
 The subtitles are rendered into the video pipeline itself, so they show up in
 live view, recordings, and every stream profile.
 
+The settings page tells when there is a newer version. For that, the browser that
+shows the page (not the camera) asks GitHub for the newest release, at most once a day
+and when you press *Check for updates*.
+
 ## Configuration
 
 Open **Apps > Whisper Subtitles > Settings** in the camera web UI to tune the app

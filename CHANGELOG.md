@@ -23,6 +23,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - A setting changed through the camera's own API (`param.cgi`) in the moment the
   app starts is now used about 5 seconds later. Before, the app could miss it
   and work with the old value until its next restart.
+- The page tells when there is a newer version, with a link to it, and has a
+  *Check for updates* button. The browser asks GitHub at most once a day.
+- The menu can be reduced to its icons, with the button at the left of the header.
 
 ## 1.9.6-2 - 2026-12-05
 
