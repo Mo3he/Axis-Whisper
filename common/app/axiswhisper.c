@@ -429,7 +429,7 @@ static void load_and_watch(AXParameter *params, const char *name) {
     g_free(value);
 
     err = NULL;
-    if (!ax_parameter_register_callback(params, name, param_changed_cb, NULL,
+    if (!param_lines_register(params, name, param_changed_cb, NULL,
                                         &err)) {
         syslog(LOG_WARNING, "could not watch setting %s: %s", name,
                err != NULL ? err->message : "unknown");

@@ -13,6 +13,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - A short sentence is no longer said again and again in one transcript as often: the
   app gave whisper too little room after the speech. A transcript can take a little
   longer, because whisper looks at about 3 seconds more.
+- A setting changed through the camera's own API (`param.cgi`) in the moment the
+  app starts is now used about 5 seconds later. Before, the app could miss it
+  and work with the old value until its next restart.
 
 ## 1.9.6-2 - 2026-12-05
 
