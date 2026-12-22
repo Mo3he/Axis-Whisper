@@ -1286,8 +1286,10 @@ static bool transcribe_buffer(struct whisper_context *ctx,
      * ~224-token maximum, taking seconds per pass. */
     wp.max_tokens = cfg.max_tokens;
     /* Encoder context sized to the audio (1500 = 30 s, so ~50/s) plus margin;
-     * short buffers encode far faster, which makes live partials practical. */
-    int actx = (int)((double)n_samples / SAMPLE_RATE * 50.0) + 32;
+     * short buffers encode far faster, which makes live partials practical.
+     * With a small margin (32) whisper often said a sentence again and again
+     * until max_tokens; with 192 it did not in 150 cuts of three voices. */
+    int actx = (int)((double)n_samples / SAMPLE_RATE * 50.0) + 192;
     if (actx > 1500)
         actx = 1500;
     wp.audio_ctx = actx;

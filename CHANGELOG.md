@@ -10,6 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - New **Names and terms** setting (`InitialPrompt`): a list of names and site
   words that helps whisper spell them your way. It is empty by default, which
   works as before.
+- A short sentence is no longer said again and again in one transcript as often: the
+  app gave whisper too little room after the speech. A transcript can take a little
+  longer, because whisper looks at about 3 seconds more.
 
 ## 1.9.6-2 - 2026-12-05
 
