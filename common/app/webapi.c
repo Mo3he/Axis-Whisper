@@ -46,7 +46,8 @@ static gboolean is_setting_name(const char *name) {
 }
 
 /* A page of another website can send a form with the login the browser keeps
- * for the camera, but it can't add this header. */
+ * for the camera, but a form can't add this header, and a script that adds it
+ * needs a CORS preflight first, which is refused. */
 #define ACTION_HEADER "X-Whisper-Action"
 #define MAX_BODY 65536
 #define MAX_HEADERS 100

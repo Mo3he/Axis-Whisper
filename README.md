@@ -129,8 +129,11 @@ curl --anyauth -u admin:pass 'http://<camera>/axis-cgi/param.cgi?action=update'\
 '&Whisper_Subtitles.MicSensitivity=High'
 ```
 
-To save settings from a script the way the page does, send them as a form to the
-app itself, with the header `X-Whisper-Action: save`:
+### Settings from a script
+
+To save settings the way the page does, so that they are kept after a restart, send
+them as a form to the app itself. It needs a login as administrator and the header
+`X-Whisper-Action: save`:
 
 ```sh
 curl --anyauth -u admin:pass -H 'X-Whisper-Action: save' \

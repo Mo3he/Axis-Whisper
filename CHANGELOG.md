@@ -7,12 +7,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## Unreleased
 
-- **Settings can no longer be changed by another website** that is open in the
-  same browser while you are logged in to the camera. The app's page now saves
-  with a POST request, so passwords are no longer part of an address either.
-  **Scripts** that changed settings through `config/settings?action=update` must
-  change: send the settings as a form in a POST request to `config/settings`,
-  with the header `X-Whisper-Action: save`. `param.cgi` works as before.
+- **Security:** another website, open in the same browser, could change the app's
+  settings while you were logged in to the camera as an administrator. A change now
+  needs a POST request with the header `X-Whisper-Action`, which other websites
+  can't send. Passwords are no longer part of an address either.
+  The camera's own API can still be misused this way, which Axis
+  [can't change](https://www.axis.com/files/faq/Advisory_Cross-Site_Request_Forgery.pdf):
+  don't open other websites while you are logged in as an administrator.
+- **Scripts** that changed settings through `config/settings?action=update` must
+  change: send the settings as a form in a POST request to `config/settings`, with
+  the header `X-Whisper-Action: save`
+  ([example](https://github.com/Mo3he/Axis-Whisper#settings-from-a-script)).
+  Reading the settings and `param.cgi` work as before.
 - New look for the app's page, like Event Engine and the camera's own pages: a
   menu on the left, light and dark, and a layout for phones. It opens on the
   new **Transcripts** page, which shows what the app hears. All settings are the

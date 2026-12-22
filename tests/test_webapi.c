@@ -121,6 +121,7 @@ static void test_settings(GString *secret, const char *path) {
     gchar *a = ask2(config_port, "GET /config/settings HTTP/1.1\r\nHost: x\r\n\r\n", NULL);
     check(g_str_has_prefix(a, "HTTP/1.1 200 ") && strstr(a, "\"Language\":\"en\"") != NULL, "GET lists the settings");
     check(strstr(a, "Access-Control") == NULL, "no CORS header on the list");
+    check(strstr(a, "\"MqttPass\":\"\"") != NULL && strstr(a, "kept") == NULL, "a password is not listed");
     g_free(a);
     check(answers(config_port, "GET /config/settings?action=list HTTP/1.1\r\n\r\n", "200"), "the old list address");
 
@@ -256,6 +257,7 @@ int main(void) {
 
     settings_init(path);
     settings_set("Language", "en");
+    settings_set("MqttPass", "kept");
     transcript_init();
     api_port = free_port();
     config_port = free_port();
