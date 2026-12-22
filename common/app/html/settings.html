@@ -194,6 +194,12 @@
         <input type="text" id="Language" autocomplete="off">
       </div>
       <div class="row">
+        <label>Names and terms
+          <span class="hint">Words the camera will hear often, so they are spelled your way, for example: Kathryn, Dock 4, Brightwell. Leave empty for no hint. Up to 500 bytes: 500 English letters, fewer in other alphabets.</span>
+        </label>
+        <input type="text" id="InitialPrompt" maxlength="500" autocomplete="off">
+      </div>
+      <div class="row">
         <label>Translate to English
           <span class="hint">Translate speech to English (multilingual models only).</span>
         </label>
@@ -342,7 +348,7 @@
     "MicSensitivity", "SilenceTimeoutMs", "MinSpeechMs", "MaxUtteranceSec",
     "SubtitleDurationSec", "FontScale", "SubtitlePosition", "StreamingCaptions",
     "SubtitlesEnabled", "MaxLines", "BarHeightPct", "BackgroundOpacity",
-    "TextColor", "InferenceThreads", "Language", "Translate", "MaxTokens",
+    "TextColor", "InferenceThreads", "Language", "InitialPrompt", "Translate", "MaxTokens",
     "TemperatureFallback", "ModelUrl", "NoiseGuardMargin", "MinSignalPeak",
     "MaxGain", "StreamStepMs", "ApiEnabled", "MqttEnabled", "MqttHost",
     "MqttPort", "MqttTls", "MqttTlsVerify", "MqttUser", "MqttPass", "MqttTopic",
@@ -408,6 +414,11 @@
   }
 
   function save(restart) {
+    var bytes = new TextEncoder().encode(document.getElementById("InitialPrompt").value.trim()).length;
+    if (bytes > 500) {
+      setStatus("Not saved: Names and terms is " + bytes + " bytes long, the limit is 500.", "err");
+      return;
+    }
     var parts = [];
     FIELDS.forEach(function (name) {
       var el = document.getElementById(name);

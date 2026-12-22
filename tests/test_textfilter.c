@@ -47,6 +47,28 @@ int main(void) {
         printf("FAIL nonspeech\n");
         failures++;
     }
+
+    char prompt[8];
+    static const struct {
+        const char *in, *want;
+    } prompts[] = {
+        {"", ""},
+        {"   ", ""},
+        {"  Dock 4 ", " Dock 4"},
+        {"abcdef", " abcdef"},
+        {"abcdefg", " abcdef"},      /* cut to 6 bytes */
+        {"abcde\xc3\xa9", " abcde"}, /* never half a character */
+        {"abcd\xc3\xa9", " abcd\xc3\xa9"},
+        {"abcd\xc3\xa9x", " abcd\xc3\xa9"},
+        {"bad \xff", ""},
+    };
+    for (size_t i = 0; i < sizeof(prompts) / sizeof(prompts[0]); i++) {
+        tf_initial_prompt(prompts[i].in, prompt, sizeof(prompt));
+        if (strcmp(prompt, prompts[i].want) != 0) {
+            printf("FAIL initial prompt \"%s\" = \"%s\", want \"%s\"\n", prompts[i].in, prompt, prompts[i].want);
+            failures++;
+        }
+    }
     printf("%s\n", failures ? "textfilter: FAILED" : "textfilter: ok");
     return failures ? 1 : 0;
 }

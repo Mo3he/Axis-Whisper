@@ -192,6 +192,7 @@ struct config {
     bool translate;        /* translate to English (multilingual models) */
     bool temp_fallback;    /* enable temperature fallback re-decode */
     char language[16];     /* whisper language code, e.g. "en" or "auto" */
+    char initial_prompt[INITIAL_PROMPT_MAX]; /* names and terms to expect */
 
     /* Advanced speech/noise tuning. */
     float snr_margin;      /* transcribe only if peak clears floor * this */
@@ -377,6 +378,12 @@ static void cfg_apply(const char *name, const char *value) {
         pthread_mutex_lock(&g_cfg_lock);
         g_strlcpy(g_cfg.language, value[0] != '\0' ? value : "en",
                   sizeof(g_cfg.language));
+        pthread_mutex_unlock(&g_cfg_lock);
+    } else if (g_str_has_suffix(name, "InitialPrompt")) {
+        char prompt[INITIAL_PROMPT_MAX];
+        tf_initial_prompt(value, prompt, sizeof(prompt));
+        pthread_mutex_lock(&g_cfg_lock);
+        g_strlcpy(g_cfg.initial_prompt, prompt, sizeof(g_cfg.initial_prompt));
         pthread_mutex_unlock(&g_cfg_lock);
     } else if (g_str_has_suffix(name, "NoiseGuardMargin")) {
         double v = clampd(g_ascii_strtod(value, NULL), 0.5, 40.0);
@@ -1262,6 +1269,9 @@ static bool transcribe_buffer(struct whisper_context *ctx,
     wp.language = cfg.language;
     wp.translate = cfg.translate;
     wp.no_context = true;
+    /* no_context only drops earlier transcripts; this prompt is still used. */
+    if (cfg.initial_prompt[0] != '\0')
+        wp.initial_prompt = cfg.initial_prompt;
     wp.single_segment = true;
     wp.no_timestamps = true;
     wp.print_realtime = false;
@@ -1800,6 +1810,7 @@ static const struct setting_def SETTINGS[] = {
     {"BarHeightPct", "20"},            {"BackgroundOpacity", "55"},
     {"TextColor", "#FFFFFF"},          {"InferenceThreads", "3"},
     {"Language", "en"},                {"Translate", "no"},
+    {"InitialPrompt", ""},
     {"MaxTokens", "64"},               {"TemperatureFallback", "no"},
     {"NoiseGuardMargin", "8.0"},       {"MinSignalPeak", "0.02"},
     {"MaxGain", "4.0"},                {"StreamStepMs", "900"},
@@ -1830,10 +1841,11 @@ static gboolean is_secret_setting(const char *name) {
 }
 
 /* A non-empty settings-file value wins; else fall back to axparameter, where
- * unset or secret values may still live. Caller frees. */
+ * unset or secret values may still live. An emptied InitialPrompt stays empty:
+ * the page is the only place that shows it. Caller frees. */
 static gchar *setting_read(AXParameter *params, const char *name) {
     gchar *v = settings_get(name);
-    if (v != NULL && v[0] != '\0')
+    if (v != NULL && (v[0] != '\0' || g_strcmp0(name, "InitialPrompt") == 0))
         return v;
     g_free(v);
     return param_get(params, name);
@@ -1871,7 +1883,7 @@ int main(void) {
         "TextColor",           "InferenceThreads",    "Language",
         "Translate",           "MaxTokens",           "TemperatureFallback",
         "NoiseGuardMargin",    "MinSignalPeak",       "MaxGain",
-        "StreamStepMs",
+        "StreamStepMs",        "InitialPrompt",
     };
     gchar *remote_host = NULL;
     gchar *remote_user = NULL;

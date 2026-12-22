@@ -120,3 +120,21 @@ bool tf_collapse_repeats(char *text) {
     g_ptr_array_free(s, TRUE);
     return period != 0;
 }
+
+void tf_initial_prompt(const char *setting, char *out, size_t out_sz) {
+    out[0] = '\0';
+    if (out_sz < 2 || !g_utf8_validate(setting, -1, NULL))
+        return;
+    gchar *text = g_strstrip(g_strdup(setting));
+    if (text[0] != '\0') {
+        size_t len = strlen(text);
+        if (len > out_sz - 2) {
+            const char *cut = g_utf8_find_prev_char(text, text + out_sz - 1);
+            len = cut != NULL ? (size_t)(cut - text) : 0;
+            text[len] = '\0';
+        }
+        out[0] = ' ';
+        memcpy(out + 1, text, len + 1);
+    }
+    g_free(text);
+}
