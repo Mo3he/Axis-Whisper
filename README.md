@@ -305,10 +305,10 @@ inherit the device's authentication and TLS: the HTTP API on `127.0.0.1:2721`
 
 > By default a TLS connection to the MQTT broker does **not** validate the
 > broker's certificate, which suits self-signed brokers on a trusted network. Set
-> `MqttTlsVerify=yes` to require a valid certificate chain. A broker or remote
-> audio password set through `param.cgi` is stored with the device's protected
-> `password` parameter type. A password saved on the Settings page is stored in
-> plain text in the app's `localdata/settings.conf`, which the app reads first.
+> `MqttTlsVerify=yes` to require a valid certificate chain. The broker
+> and remote audio passwords are kept in the device's protected `password`
+> parameters, however they are set. Only on a device without a parameter system
+> does the app keep them in its own `localdata/settings.conf`.
 
 ## Build from source
 

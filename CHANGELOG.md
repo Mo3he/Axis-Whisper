@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## Unreleased
 
+- New look for the app's page, like Event Engine and the camera's own pages: a
+  menu on the left, light and dark, and a layout for phones. It opens on the
+  new **Transcripts** page, which shows what the app hears. All settings are the
+  same, under Settings.
+- Passwords saved on the app's page (MQTT and remote audio) are now kept in the
+  camera's protected storage. Before, they were in plain text in the app's own
+  settings file. The app moves saved passwords by itself at its first start.
 - New **Names and terms** setting (`InitialPrompt`): a list of names and site
   words that helps whisper spell them your way. It is empty by default, which
   works as before.

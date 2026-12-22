@@ -3,342 +3,256 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Whisper Subtitles - Settings</title>
-<style>
-  :root { color-scheme: light dark; }
-  body {
-    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    margin: 0; padding: 24px; line-height: 1.4;
-    background: #f5f6f7; color: #1a1a1a;
-  }
-  @media (prefers-color-scheme: dark) {
-    body { background: #1c1d1f; color: #e8e8e8; }
-    .card { background: #26282b !important; border-color: #3a3d40 !important; }
-    input, select { background: #1c1d1f !important; color: #e8e8e8 !important; border-color: #45484c !important; }
-    .hint { color: #9aa0a6 !important; }
-  }
-  h1 { font-size: 20px; margin: 0 0 4px; }
-  .sub { color: #6b7280; margin: 0 0 20px; font-size: 13px; }
-  .card {
-    max-width: 640px; background: #fff; border: 1px solid #e2e4e7;
-    border-radius: 10px; padding: 20px; margin-bottom: 16px;
-  }
-  .card h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em;
-    color: #6b7280; margin: 0 0 14px; }
-  .row { display: grid; grid-template-columns: 220px 1fr; gap: 12px;
-    align-items: center; margin-bottom: 14px; }
-  .row:last-child { margin-bottom: 0; }
-  label { font-weight: 600; font-size: 14px; }
-  .hint { display: block; font-weight: 400; color: #6b7280; font-size: 12px; margin-top: 2px; }
-  input, select {
-    width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: 14px;
-    border: 1px solid #cfd3d7; border-radius: 6px; background: #fff; color: #1a1a1a;
-  }
-  input[type="color"] {
-    width: 56px; height: 38px; padding: 2px; cursor: pointer;
-  }
-  .actions { max-width: 640px; display: flex; align-items: center; gap: 14px; }
-  button {
-    background: #1668e3; color: #fff; border: 0; border-radius: 6px;
-    padding: 10px 20px; font-size: 14px; font-weight: 600; cursor: pointer;
-  }
-  button:disabled { opacity: .6; cursor: default; }
-  button.secondary { background: #6b7280; }
-  #status { font-size: 14px; }
-  #status.ok { color: #12805c; }
-  #status.err { color: #c1121f; }
-  @media (max-width: 560px) { .row { grid-template-columns: 1fr; gap: 4px; } }
-</style>
+<title>Whisper Subtitles</title>
+<link rel="stylesheet" href="style.css">
+<script src="page.js"></script>
 </head>
 <body>
-  <h1>Whisper Subtitles</h1>
-  <p class="sub">Tune speech detection and subtitle rendering for your environment. Changes apply live (except subtitle position, which needs an app restart).</p>
+  <header>
+    <span class="app">Whisper Subtitles</span>
+    <span id="app-state" class="state connecting" role="status"><span class="dot"></span><span id="app-state-text" class="text">Checking...</span></span>
+    <button id="theme" type="button" title="Light or dark" aria-label="Light or dark"></button>
+  </header>
+  <nav>
+    <a href="#heard" data-icon="log">Transcripts</a>
+    <a href="#settings" data-icon="settings">Settings</a>
+    <a href="https://github.com/Mo3he/Axis-Whisper" class="source" data-icon="source" target="_blank" rel="noopener">Source and licenses</a>
+  </nav>
 
-  <form id="form">
+  <main class="page">
+  <section class="view" data-view="heard">
+    <div class="title"><h1>Transcripts</h1><span class="sub">What the app heard, newest last</span></div>
+    <div class="log-box" id="transcripts" tabindex="0">Loading...</div>
+  </section>
+
+  <section class="view" data-view="settings" hidden>
+    <div class="title"><h1>Settings</h1><span class="sub">Most changes apply at once</span></div>
+    <form id="form">
+    <div class="toolbar sticky">
+      <button type="submit" id="saveBtn" class="primary">Save</button>
+      <button type="button" id="saveRestartBtn">Save &amp; restart app</button>
+      <button type="button" id="reloadBtn">Reload</button>
+      <div class="msg" id="status" role="status"></div>
+    </div>
     <div class="card">
       <h2>Speech detection</h2>
       <div class="row">
-        <label>Microphone sensitivity
-          <span class="hint">Raise if you speak but get no subtitles; lower if noise is picked up as speech.</span>
-        </label>
-        <select id="MicSensitivity">
-          <option value="Low">Low</option>
-          <option value="Normal">Normal</option>
-          <option value="High">High</option>
-          <option value="Maximum">Maximum</option>
-        </select>
+        <label for="MicSensitivity">Microphone sensitivity</label>
+        <div class="help">Raise if you speak but get no subtitles; lower if noise is picked up as speech.</div>
+        <div class="field"><select id="MicSensitivity"><option value="Low">Low</option><option value="Normal">Normal</option><option value="High">High</option><option value="Maximum">Maximum</option></select></div>
       </div>
       <div class="row">
-        <label>Silence timeout (ms)
-          <span class="hint">Silence gap that ends a phrase (200-3000).</span>
-        </label>
-        <input type="number" id="SilenceTimeoutMs" min="200" max="3000" step="50">
+        <label for="SilenceTimeoutMs">Silence timeout (ms)</label>
+        <div class="help">Silence gap that ends a phrase (200-3000).</div>
+        <div class="field"><input type="number" id="SilenceTimeoutMs" min="200" max="3000" step="50"></div>
       </div>
       <div class="row">
-        <label>Minimum speech (ms)
-          <span class="hint">Ignore bursts shorter than this (100-2000).</span>
-        </label>
-        <input type="number" id="MinSpeechMs" min="100" max="2000" step="50">
+        <label for="MinSpeechMs">Minimum speech (ms)</label>
+        <div class="help">Ignore bursts shorter than this (100-2000).</div>
+        <div class="field"><input type="number" id="MinSpeechMs" min="100" max="2000" step="50"></div>
       </div>
       <div class="row">
-        <label>Maximum phrase (s)
-          <span class="hint">Longest utterance sent to whisper (2-15).</span>
-        </label>
-        <input type="number" id="MaxUtteranceSec" min="2" max="15" step="1">
+        <label for="MaxUtteranceSec">Maximum phrase (s)</label>
+        <div class="help">Longest utterance sent to whisper (2-15).</div>
+        <div class="field"><input type="number" id="MaxUtteranceSec" min="2" max="15" step="1"></div>
       </div>
     </div>
-
     <div class="card">
       <h2>Subtitle display</h2>
       <div class="row">
-        <label>Show subtitles on video
-          <span class="hint">Turn off to keep transcribing (API/MQTT) without burning captions into the video.</span>
-        </label>
-        <select id="SubtitlesEnabled">
-          <option value="yes">On</option>
-          <option value="no">Off</option>
-        </select>
+        <label for="SubtitlesEnabled">Show subtitles on video</label>
+        <div class="help">Turn off to keep transcribing (API/MQTT) without burning captions into the video.</div>
+        <div class="field"><select id="SubtitlesEnabled"><option value="yes">On</option><option value="no">Off</option></select></div>
       </div>
       <div class="row">
-        <label>Live streaming captions
-          <span class="hint">Build up the caption word-by-word as the person speaks (recommended for interviews) instead of showing each phrase only after a pause.</span>
-        </label>
-        <select id="StreamingCaptions">
-          <option value="yes">On</option>
-          <option value="no">Off</option>
-        </select>
+        <label for="StreamingCaptions">Live streaming captions</label>
+        <div class="help">Build up the caption word-by-word as the person speaks (recommended for interviews) instead of showing each phrase only after a pause.</div>
+        <div class="field"><select id="StreamingCaptions"><option value="yes">On</option><option value="no">Off</option></select></div>
       </div>
       <div class="row">
-        <label>On-screen duration (s)
-          <span class="hint">How long a subtitle stays after the last speech (1-30).</span>
-        </label>
-        <input type="number" id="SubtitleDurationSec" min="1" max="30" step="1">
+        <label for="SubtitleDurationSec">On-screen duration (s)</label>
+        <div class="help">How long a subtitle stays after the last speech (1-30).</div>
+        <div class="field"><input type="number" id="SubtitleDurationSec" min="1" max="30" step="1"></div>
       </div>
       <div class="row">
-        <label>Font size</label>
-        <select id="FontScale">
-          <option value="Small">Small</option>
-          <option value="Medium">Medium</option>
-          <option value="Large">Large</option>
-        </select>
+        <label for="FontScale">Font size</label>
+        <div class="help"></div>
+        <div class="field"><select id="FontScale"><option value="Small">Small</option><option value="Medium">Medium</option><option value="Large">Large</option></select></div>
       </div>
       <div class="row">
-        <label>Max lines
-          <span class="hint">Caption lines shown on screen (1-3).</span>
-        </label>
-        <input type="number" id="MaxLines" min="1" max="3" step="1">
+        <label for="MaxLines">Max lines</label>
+        <div class="help">Caption lines shown on screen (1-3).</div>
+        <div class="field"><input type="number" id="MaxLines" min="1" max="3" step="1"></div>
       </div>
       <div class="row">
-        <label>Bar height (%)
-          <span class="hint">Subtitle bar height as a percentage of the frame (5-50).</span>
-        </label>
-        <input type="number" id="BarHeightPct" min="5" max="50" step="1">
+        <label for="BarHeightPct">Bar height (%)</label>
+        <div class="help">Subtitle bar height as a percentage of the frame (5-50).</div>
+        <div class="field"><input type="number" id="BarHeightPct" min="5" max="50" step="1"></div>
       </div>
       <div class="row">
-        <label>Background opacity (%)
-          <span class="hint">Opacity of the box behind the text (0-100).</span>
-        </label>
-        <input type="number" id="BackgroundOpacity" min="0" max="100" step="5">
+        <label for="BackgroundOpacity">Background opacity (%)</label>
+        <div class="help">Opacity of the box behind the text (0-100).</div>
+        <div class="field"><input type="number" id="BackgroundOpacity" min="0" max="100" step="5"></div>
       </div>
       <div class="row">
-        <label>Text color</label>
-        <input type="color" id="TextColor">
+        <label for="TextColor">Text color</label>
+        <div class="help"></div>
+        <div class="field"><input type="color" id="TextColor"></div>
       </div>
       <div class="row">
-        <label>Position
-          <span class="hint">Takes effect after an app restart.</span>
-        </label>
-        <select id="SubtitlePosition">
-          <option value="Bottom">Bottom</option>
-          <option value="Top">Top</option>
-        </select>
+        <label for="SubtitlePosition">Position</label>
+        <div class="help">Takes effect after an app restart.</div>
+        <div class="field"><select id="SubtitlePosition"><option value="Bottom">Bottom</option><option value="Top">Top</option></select></div>
       </div>
     </div>
-
     <div class="card">
-      <h2>Remote audio (optional)</h2>
+      <h2>Audio source</h2>
       <div class="row">
-        <label>Microphone input
-          <span class="hint"><b>Leave empty for automatic (recommended)</b> — the app picks the device's processed microphone. Only set this if the device has several inputs and you want a specific one. Enter <b>part of the input name</b> (case-insensitive); open the <b>App log</b> and look for lines like <code>audio source available: … name 'AudioDevice0Input0'</code>, then enter e.g. <code>Input1</code> or <code>Unprocessed</code>. Applies on <b>Save &amp; restart app</b>. If nothing matches, no audio is captured — clear the field to return to automatic.</span>
-        </label>
-        <input type="text" id="AudioInput" placeholder="automatic" autocomplete="off">
+        <label for="AudioInput">Microphone input</label>
+        <div class="help"><b>Leave empty for automatic (recommended)</b> : the app picks the device's processed microphone. Only set this if the device has several inputs and you want a specific one. Enter <b>part of the input name</b> (case-insensitive); open the <b>App log</b> and look for lines like <code>audio source available: … name 'AudioDevice0Input0'</code>, then enter e.g. <code>Input1</code> or <code>Unprocessed</code>. Applies on <b>Save &amp; restart app</b>. If nothing matches, no audio is captured : clear the field to return to automatic.</div>
+        <div class="field"><input type="text" id="AudioInput" placeholder="automatic" autocomplete="off"></div>
       </div>
       <div class="row">
-        <label>Source host
-          <span class="hint">Axis device to pull audio from (VAPIX). Empty = this camera's own mic.</span>
-        </label>
-        <input type="text" id="RemoteAudioHost" placeholder="e.g. 192.168.0.246" autocomplete="off">
+        <label for="RemoteAudioHost">Source host</label>
+        <div class="help">Axis device to pull audio from (VAPIX). Empty = this camera's own mic.</div>
+        <div class="field"><input type="text" id="RemoteAudioHost" placeholder="e.g. 192.168.0.246" autocomplete="off"></div>
       </div>
       <div class="row">
-        <label>Username</label>
-        <input type="text" id="RemoteAudioUser" autocomplete="off">
+        <label for="RemoteAudioUser">Username</label>
+        <div class="help"></div>
+        <div class="field"><input type="text" id="RemoteAudioUser" autocomplete="off"></div>
       </div>
       <div class="row">
-        <label>Password</label>
-        <input type="password" id="RemoteAudioPass" autocomplete="new-password">
+        <label for="RemoteAudioPass">Password</label>
+        <div class="help"></div>
+        <div class="field"><input type="password" placeholder="Leave blank to keep the saved password" id="RemoteAudioPass" autocomplete="new-password"></div>
       </div>
     </div>
-
     <div class="card">
       <h2>Transcription engine</h2>
       <div class="row">
-        <label>Inference threads
-          <span class="hint">CPU threads for whisper (1-4). Higher is faster but competes with video. Restart to apply fully.</span>
-        </label>
-        <input type="number" id="InferenceThreads" min="1" max="4" step="1">
+        <label for="InferenceThreads">Inference threads</label>
+        <div class="help">CPU threads for whisper (1-4). Higher is faster but competes with video. Restart to apply fully.</div>
+        <div class="field"><input type="number" id="InferenceThreads" min="1" max="4" step="1"></div>
       </div>
       <div class="row">
-        <label>Language
-          <span class="hint">Whisper language code (e.g. en, de, fr) or auto. Only effective with a multilingual model.</span>
-        </label>
-        <input type="text" id="Language" autocomplete="off">
+        <label for="Language">Language</label>
+        <div class="help">Whisper language code (e.g. en, de, fr) or auto. Only effective with a multilingual model.</div>
+        <div class="field"><input type="text" id="Language" autocomplete="off"></div>
       </div>
       <div class="row">
-        <label>Names and terms
-          <span class="hint">Words the camera will hear often, so they are spelled your way, for example: Kathryn, Dock 4, Brightwell. Leave empty for no hint. Up to 500 bytes: 500 English letters, fewer in other alphabets.</span>
-        </label>
-        <input type="text" id="InitialPrompt" maxlength="500" autocomplete="off">
+        <label for="InitialPrompt">Names and terms</label>
+        <div class="help">Words the camera will hear often, so they are spelled your way, for example: Kathryn, Dock 4, Brightwell. Leave empty for no hint. Up to 500 bytes: 500 English letters, fewer in other alphabets.</div>
+        <div class="field"><input type="text" id="InitialPrompt" maxlength="500" autocomplete="off"></div>
       </div>
       <div class="row">
-        <label>Translate to English
-          <span class="hint">Translate speech to English (multilingual models only).</span>
-        </label>
-        <select id="Translate">
-          <option value="no">Off</option>
-          <option value="yes">On</option>
-        </select>
+        <label for="Translate">Translate to English</label>
+        <div class="help">Translate speech to English (multilingual models only).</div>
+        <div class="field"><select id="Translate"><option value="no">Off</option><option value="yes">On</option></select></div>
       </div>
       <div class="row">
-        <label>Max tokens
-          <span class="hint">Upper bound on decoded tokens per phrase (16-224).</span>
-        </label>
-        <input type="number" id="MaxTokens" min="16" max="224" step="1">
+        <label for="MaxTokens">Max tokens</label>
+        <div class="help">Upper bound on decoded tokens per phrase (16-224).</div>
+        <div class="field"><input type="number" id="MaxTokens" min="16" max="224" step="1"></div>
       </div>
       <div class="row">
-        <label>Temperature fallback
-          <span class="hint">Re-decode hard audio for accuracy. Can cause stalls on noisy scenes; leave off for busy installs.</span>
-        </label>
-        <select id="TemperatureFallback">
-          <option value="no">Off</option>
-          <option value="yes">On</option>
-        </select>
+        <label for="TemperatureFallback">Temperature fallback</label>
+        <div class="help">Re-decode hard audio for accuracy. Can cause stalls on noisy scenes; leave off for busy installs.</div>
+        <div class="field"><select id="TemperatureFallback"><option value="no">Off</option><option value="yes">On</option></select></div>
       </div>
       <div class="row">
-        <label>Custom model URL
-          <span class="hint">Direct link to a whisper.cpp ggml .bin model. Downloaded once to the device. Restart to load. Leave empty for the bundled model.</span>
-        </label>
-        <input type="text" id="ModelUrl" placeholder="https://.../ggml-base.en-q5_1.bin" autocomplete="off">
+        <label for="ModelUrl">Custom model URL</label>
+        <div class="help">Direct link to a whisper.cpp ggml .bin model. Downloaded once to the device. Restart to load. Leave empty for the bundled model.</div>
+        <div class="field"><input type="text" id="ModelUrl" placeholder="https://.../ggml-base.en-q5_1.bin" autocomplete="off"></div>
       </div>
     </div>
-
+    <div class="card">
+      <h2>HTTP API</h2>
+      <div class="row">
+        <label for="ApiEnabled">HTTP API</label>
+        <div class="help">Expose transcriptions at <code>/local/Whisper_Subtitles/api/latest</code>, <code>/history</code> and <code>/stream</code> (live SSE), using the device login. Restart to apply.</div>
+        <div class="field"><select id="ApiEnabled"><option value="yes">Enabled</option><option value="no">Disabled</option></select></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>MQTT</h2>
+      <div class="row">
+        <label for="MqttEnabled">Publish to MQTT</label>
+        <div class="help">Send each transcription to an MQTT broker. Restart to apply.</div>
+        <div class="field"><select id="MqttEnabled"><option value="no">Disabled</option><option value="yes">Enabled</option></select></div>
+      </div>
+      <div class="row">
+        <label for="MqttHost">Broker host</label>
+        <div class="help"></div>
+        <div class="field"><input type="text" id="MqttHost" placeholder="e.g. 192.168.0.10" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="MqttPort">Broker port</label>
+        <div class="help"></div>
+        <div class="field"><input type="number" id="MqttPort" min="1" max="65535" step="1"></div>
+      </div>
+      <div class="row">
+        <label for="MqttTls">Use TLS</label>
+        <div class="help"></div>
+        <div class="field"><select id="MqttTls"><option value="no">Off</option><option value="yes">On</option></select></div>
+      </div>
+      <div class="row">
+        <label for="MqttTlsVerify">Verify TLS certificate</label>
+        <div class="help">Require a valid broker certificate. Leave off for self-signed brokers on a trusted network.</div>
+        <div class="field"><select id="MqttTlsVerify"><option value="no">Off</option><option value="yes">On</option></select></div>
+      </div>
+      <div class="row">
+        <label for="MqttUser">Username</label>
+        <div class="help"></div>
+        <div class="field"><input type="text" id="MqttUser" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="MqttPass">Password</label>
+        <div class="help"></div>
+        <div class="field"><input type="password" placeholder="Leave blank to keep the saved password" id="MqttPass" autocomplete="new-password"></div>
+      </div>
+      <div class="row">
+        <label for="MqttTopic">Topic</label>
+        <div class="help"></div>
+        <div class="field"><input type="text" id="MqttTopic" placeholder="whisper/subtitles" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="MqttClientId">Client ID</label>
+        <div class="help">Optional. Leave empty for a default.</div>
+        <div class="field"><input type="text" id="MqttClientId" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="MqttPublishPartials">Publish partials</label>
+        <div class="help">Also publish live partial captions, not just finalized phrases.</div>
+        <div class="field"><select id="MqttPublishPartials"><option value="no">Off</option><option value="yes">On</option></select></div>
+      </div>
+    </div>
     <div class="card">
       <h2>Advanced speech tuning</h2>
       <div class="row">
-        <label>Noise guard margin
-          <span class="hint">How far speech must rise above room noise to be transcribed (0.5-40). Higher = fewer false triggers.</span>
-        </label>
-        <input type="number" id="NoiseGuardMargin" min="0.5" max="40" step="0.5">
+        <label for="NoiseGuardMargin">Noise guard margin</label>
+        <div class="help">How far speech must rise above room noise to be transcribed (0.5-40). Higher = fewer false triggers.</div>
+        <div class="field"><input type="number" id="NoiseGuardMargin" min="0.5" max="40" step="0.5"></div>
       </div>
       <div class="row">
-        <label>Minimum signal peak
-          <span class="hint">Absolute level below which audio is treated as noise (0-0.5).</span>
-        </label>
-        <input type="number" id="MinSignalPeak" min="0" max="0.5" step="0.01">
+        <label for="MinSignalPeak">Minimum signal peak</label>
+        <div class="help">Absolute level below which audio is treated as noise (0-0.5).</div>
+        <div class="field"><input type="number" id="MinSignalPeak" min="0" max="0.5" step="0.01"></div>
       </div>
       <div class="row">
-        <label>Max gain
-          <span class="hint">Cap on how much quiet speech is amplified (1-10).</span>
-        </label>
-        <input type="number" id="MaxGain" min="1" max="10" step="0.5">
+        <label for="MaxGain">Max gain</label>
+        <div class="help">Cap on how much quiet speech is amplified (1-10).</div>
+        <div class="field"><input type="number" id="MaxGain" min="1" max="10" step="0.5"></div>
       </div>
       <div class="row">
-        <label>Streaming step (ms)
-          <span class="hint">How often live captions refresh while speaking (300-3000). Lower = more responsive, more CPU.</span>
-        </label>
-        <input type="number" id="StreamStepMs" min="300" max="3000" step="100">
+        <label for="StreamStepMs">Streaming step (ms)</label>
+        <div class="help">How often live captions refresh while speaking (300-3000). Lower = more responsive, more CPU.</div>
+        <div class="field"><input type="number" id="StreamStepMs" min="300" max="3000" step="100"></div>
       </div>
     </div>
-
-    <div class="card">
-      <h2>Integrations</h2>
-      <div class="row">
-        <label>HTTP API
-          <span class="hint">Expose transcriptions at <code>/local/Whisper_Subtitles/api/latest</code>, <code>/history</code> and <code>/stream</code> (live SSE), using the device login. Restart to apply.</span>
-        </label>
-        <select id="ApiEnabled">
-          <option value="yes">Enabled</option>
-          <option value="no">Disabled</option>
-        </select>
-      </div>
-      <div class="row">
-        <label>Publish to MQTT
-          <span class="hint">Send each transcription to an MQTT broker. Restart to apply.</span>
-        </label>
-        <select id="MqttEnabled">
-          <option value="no">Disabled</option>
-          <option value="yes">Enabled</option>
-        </select>
-      </div>
-      <div class="row">
-        <label>Broker host</label>
-        <input type="text" id="MqttHost" placeholder="e.g. 192.168.0.10" autocomplete="off">
-      </div>
-      <div class="row">
-        <label>Broker port</label>
-        <input type="number" id="MqttPort" min="1" max="65535" step="1">
-      </div>
-      <div class="row">
-        <label>Use TLS</label>
-        <select id="MqttTls">
-          <option value="no">Off</option>
-          <option value="yes">On</option>
-        </select>
-      </div>
-      <div class="row">
-        <label>Verify TLS certificate
-          <span class="hint">Require a valid broker certificate. Leave off for self-signed brokers on a trusted network.</span>
-        </label>
-        <select id="MqttTlsVerify">
-          <option value="no">Off</option>
-          <option value="yes">On</option>
-        </select>
-      </div>
-      <div class="row">
-        <label>Username</label>
-        <input type="text" id="MqttUser" autocomplete="off">
-      </div>
-      <div class="row">
-        <label>Password</label>
-        <input type="password" id="MqttPass" autocomplete="new-password">
-      </div>
-      <div class="row">
-        <label>Topic</label>
-        <input type="text" id="MqttTopic" placeholder="whisper/subtitles" autocomplete="off">
-      </div>
-      <div class="row">
-        <label>Client ID
-          <span class="hint">Optional. Leave empty for a default.</span>
-        </label>
-        <input type="text" id="MqttClientId" autocomplete="off">
-      </div>
-      <div class="row">
-        <label>Publish partials
-          <span class="hint">Also publish live partial captions, not just finalized phrases.</span>
-        </label>
-        <select id="MqttPublishPartials">
-          <option value="no">Off</option>
-          <option value="yes">On</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="actions">
-      <button type="submit" id="saveBtn">Save</button>
-      <button type="button" id="saveRestartBtn">Save &amp; restart app</button>
-      <button type="button" class="secondary" id="reloadBtn">Reload</button>
-      <span id="status"></span>
-    </div>
-  </form>
+    </form>
+  </section>
+  </main>
 
 <script>
 (function () {
@@ -362,7 +276,7 @@
 
   function setStatus(msg, kind) {
     statusEl.textContent = msg;
-    statusEl.className = kind || "";
+    statusEl.className = "msg" + (kind ? " " + kind : "");
   }
 
   function param(action, query) {
@@ -385,6 +299,7 @@
         var el = document.getElementById(name);
         if (el && map.hasOwnProperty(name) && map[name] !== "") el.value = map[name];
       });
+      apiOn = map.ApiEnabled !== "no";
       setStatus("");
     }).catch(function (e) {
       setStatus("Could not load settings: " + e.message, "err");
@@ -449,9 +364,68 @@
   });
   document.getElementById("reloadBtn").addEventListener("click", load);
 
-  load();
+  // What the app heard, from its own HTTP API.
+  var apiOn = true;
+  var box = document.getElementById("transcripts");
+  var follow = true;
+  var last = "";
+
+  function setState(cls, text) {
+    document.getElementById("app-state").className = "state " + cls;
+    document.getElementById("app-state-text").textContent = text;
+  }
+
+  function get(url) {
+    return fetch(url, { credentials: "same-origin", cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+
+  function showLines(lines, empty) {
+    var key = JSON.stringify(lines) + empty;
+    if (key === last) return;
+    last = key;
+    box.textContent = lines.length ? "" : empty;
+    lines.forEach(function (l) {
+      var line = document.createElement("span");
+      var time = document.createElement("span");
+      line.className = "log-line";
+      time.className = "ts";
+      time.textContent = l.timestampMs ? new Date(l.timestampMs).toLocaleTimeString() : "";
+      line.append(time, " " + l.text + "\n");
+      box.append(line);
+    });
+    if (follow) box.scrollTop = box.scrollHeight;
+  }
+
+  function refresh() {
+    return Promise.all([get("api/history"), get("api/latest")]).then(function (got) {
+      var lines = got[0].transcripts || [];
+      if (got[1].text && got[1].final === false) lines.push({ text: got[1].text + " ...", timestampMs: got[1].timestampMs });
+      setState("connected", "Running");
+      showLines(lines, "Nothing heard yet.");
+    }).catch(function () {
+      return get("config/settings?action=list").then(function () {
+        setState("connected", "Running");
+        showLines([], apiOn ? "The app does not answer." : "The HTTP API is off, so the transcripts cannot be shown here. Turn it on under Settings.");
+      }).catch(function () {
+        setState("disconnected", "Not running");
+        showLines([], "The app is not running.");
+      });
+    }).then(function () { setTimeout(refresh, 2000); });
+  }
+
+  box.addEventListener("scroll", function () {
+    follow = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  });
+  document.querySelector('[data-view="heard"]').addEventListener("viewshown", function () {
+    box.scrollTop = box.scrollHeight;
+    follow = true;
+  });
+
+  load().then(refresh);
 })();
 </script>
-<footer style="text-align:center;font-size:12px;opacity:.7;margin:24px 0 16px">Source code and licenses: <a href="https://github.com/Mo3he/Axis-Whisper" target="_blank" rel="noopener" style="color:inherit">github.com/Mo3he/Axis-Whisper</a></footer>
 </body>
 </html>

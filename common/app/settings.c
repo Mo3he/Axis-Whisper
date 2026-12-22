@@ -45,6 +45,42 @@ void settings_set(const char *name, const char *value) {
     g_mutex_unlock(&g_lock);
 }
 
+void settings_remove(const char *name) {
+    if (name == NULL)
+        return;
+    g_mutex_lock(&g_lock);
+    if (g_kf != NULL)
+        g_key_file_remove_key(g_kf, SETTINGS_GROUP, name, NULL);
+    g_mutex_unlock(&g_lock);
+}
+
+void settings_store_secret(const char *name, const char *value,
+                           settings_secret_cb store, void *user) {
+    if (store != NULL && store(name, value, user))
+        settings_remove(name);
+    else
+        settings_set(name, value);
+}
+
+guint settings_migrate_secrets(const char *const *names, guint n,
+                               settings_secret_cb store, void *user) {
+    guint moved = 0;
+    gboolean changed = FALSE;
+    for (guint i = 0; store != NULL && i < n; i++) {
+        gchar *v = settings_get(names[i]);
+        if (v != NULL && (v[0] == '\0' || store(names[i], v, user))) {
+            settings_remove(names[i]);
+            changed = TRUE;
+            if (v[0] != '\0')
+                moved++;
+        }
+        g_free(v);
+    }
+    if (changed)
+        settings_save();
+    return moved;
+}
+
 gboolean settings_save(void) {
     g_mutex_lock(&g_lock);
     gboolean ok = FALSE;

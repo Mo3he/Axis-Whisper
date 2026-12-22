@@ -1828,8 +1828,8 @@ static const struct setting_def SETTINGS[] = {
 
 static const char *g_setting_names[G_N_ELEMENTS(SETTINGS)];
 
-/* Never returned to the browser or seeded into the settings file; stored there
- * only when set (write-only) from the Settings page. */
+/* Never returned to the browser or seeded into the settings file. The Settings
+ * page only sets them; they are kept in protected parameters (type password). */
 static const char *const SECRET_SETTINGS[] = {
     "MqttPass",
     "RemoteAudioPass",
@@ -1851,6 +1851,20 @@ static gchar *setting_read(AXParameter *params, const char *name) {
         return v;
     g_free(v);
     return param_get(params, name);
+}
+
+/* settings_secret_cb: user is the AXParameter handle. */
+static gboolean store_secret(const char *name, const char *value, void *user) {
+    GError *err = NULL;
+    gchar *clean = param_lines_clean(value);
+    gboolean ok =
+        ax_parameter_set(user, name, clean != NULL ? clean : value, TRUE, &err);
+    if (!ok)
+        syslog(LOG_WARNING, "cannot protect setting %s, kept in the settings file: %s",
+               name, err != NULL ? err->message : "unknown error");
+    g_clear_error(&err);
+    g_free(clean);
+    return ok;
 }
 
 /* Startup-only settings are ignored by cfg_apply() until the next restart. */
@@ -1897,6 +1911,10 @@ int main(void) {
     GError *perr = NULL;
     AXParameter *params = ax_parameter_new(APP_NAME, &perr);
     if (params != NULL) {
+        guint moved = settings_migrate_secrets(SECRET_SETTINGS, G_N_ELEMENTS(SECRET_SETTINGS),
+                                               store_secret, params);
+        if (moved > 0)
+            syslog(LOG_INFO, "moved %u saved password(s) to protected parameters", moved);
         param_lines_watch(params);
         for (guint i = 0; i < G_N_ELEMENTS(tuning_params); i++)
             load_and_watch(params, tuning_params[i]);
@@ -2027,7 +2045,9 @@ int main(void) {
      * must first be pointed at a remote audio source. */
     webapi_start(API_PORT, api_enabled, CONFIG_PORT, g_setting_names,
                  G_N_ELEMENTS(SETTINGS), SECRET_SETTINGS,
-                 G_N_ELEMENTS(SECRET_SETTINGS), apply_setting_cb, NULL);
+                 G_N_ELEMENTS(SECRET_SETTINGS),
+                 params != NULL ? store_secret : NULL, params, apply_setting_cb,
+                 NULL);
     mqtt_start(&mcfg);
 
     pthread_t transcribe_tid;

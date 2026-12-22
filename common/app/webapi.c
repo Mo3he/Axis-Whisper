@@ -26,6 +26,8 @@ static const char *const *g_setting_names = NULL;
 static guint g_n_settings = 0;
 static const char *const *g_secret_names = NULL;
 static guint g_n_secret = 0;
+static settings_secret_cb g_secret_cb = NULL;
+static void *g_secret_user = NULL;
 static webapi_apply_cb g_apply_cb = NULL;
 static void *g_apply_user = NULL;
 
@@ -192,7 +194,10 @@ static void handle_config(GSocketConnection *conn, const char *query) {
              * (the list action never returns the current value). */
             if (dk != NULL && dv != NULL &&
                 !(dv[0] == '\0' && is_secret_name(dk))) {
-                settings_set(dk, dv);
+                if (is_secret_name(dk))
+                    settings_store_secret(dk, dv, g_secret_cb, g_secret_user);
+                else
+                    settings_set(dk, dv);
                 if (g_apply_cb != NULL)
                     g_apply_cb(dk, dv, g_apply_user);
             }
@@ -337,13 +342,16 @@ static gboolean on_incoming(GSocketService *service,
 gboolean webapi_start(guint16 api_port, gboolean api_enabled,
                       guint16 config_port, const char *const *setting_names,
                       guint n_settings, const char *const *secret_names,
-                      guint n_secret, webapi_apply_cb apply_cb,
+                      guint n_secret, settings_secret_cb secret_cb,
+                      void *secret_user, webapi_apply_cb apply_cb,
                       void *apply_user) {
     g_config_port = config_port;
     g_setting_names = setting_names;
     g_n_settings = n_settings;
     g_secret_names = secret_names;
     g_n_secret = n_secret;
+    g_secret_cb = secret_cb;
+    g_secret_user = secret_user;
     g_apply_cb = apply_cb;
     g_apply_user = apply_user;
 

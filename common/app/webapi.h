@@ -8,6 +8,8 @@
 #ifndef WEBAPI_H
 #define WEBAPI_H
 
+#include "settings.h"
+
 #include <glib.h>
 #include <stdbool.h>
 
@@ -16,12 +18,14 @@ typedef void (*webapi_apply_cb)(const char *name, const char *value,
                                 void *user);
 
 /* The config server always starts; the API only when api_enabled. Secret values
- * are never returned and only updated when non-empty. Always returns
+ * are never returned, only updated when non-empty, and stored through secret_cb
+ * (NULL: in the settings file). Always returns
  * TRUE (listen errors are logged). Call after transcript_init(). */
 gboolean webapi_start(guint16 api_port, gboolean api_enabled,
                       guint16 config_port, const char *const *setting_names,
                       guint n_settings, const char *const *secret_names,
-                      guint n_secret, webapi_apply_cb apply_cb,
+                      guint n_secret, settings_secret_cb secret_cb,
+                      void *secret_user, webapi_apply_cb apply_cb,
                       void *apply_user);
 
 /* Stop the servers and close any streaming clients. */
