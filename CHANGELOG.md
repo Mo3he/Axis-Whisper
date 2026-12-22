@@ -5,8 +5,9 @@ links to its full release notes on GitHub.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## Unreleased
+## 1.9.6-3 - 2026-12-22
 
+- Changes to the app; still upstream 1.9.6.
 - **Security:** another website, open in the same browser, could change the app's
   settings while you were logged in to the camera as an administrator. A change now
   needs a POST request with the header `X-Whisper-Action`, which other websites
