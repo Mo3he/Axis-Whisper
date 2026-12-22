@@ -42,6 +42,13 @@ const sampleSettings = {
   AudioInput: "",
 };
 
+// Simulated, not from real audio.
+const sampleTranscripts = [
+  ["This is a simulated transcript, not from real audio.", 95],
+  ["The entrance is clear.", 61],
+  ["No activity detected.", 24],
+].map(([text, secondsAgo]) => ({ text, timestampMs: Date.now() - secondsAgo * 1000 }));
+
 function textResponse(body, status = 200) {
   return new Response(body, { status, headers: { "Content-Type": "text/plain" } });
 }
@@ -58,6 +65,10 @@ window.fetch = async (input) => {
       return textResponse("OK\n");
     }
   }
+  if (url.pathname.endsWith("/api/history"))
+    return textResponse(JSON.stringify({ transcripts: sampleTranscripts }));
+  if (url.pathname.endsWith("/api/latest"))
+    return textResponse(JSON.stringify({ ...sampleTranscripts[sampleTranscripts.length - 1], final: true }));
   if (url.pathname.endsWith("/axis-cgi/applications/control.cgi"))
     return textResponse("Offline preview: app restart is disabled.", 403);
   return textResponse("Offline preview: this endpoint is not available.", 404);
