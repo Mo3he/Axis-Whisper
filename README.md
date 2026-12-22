@@ -129,6 +129,20 @@ curl --anyauth -u admin:pass 'http://<camera>/axis-cgi/param.cgi?action=update'\
 '&Whisper_Subtitles.MicSensitivity=High'
 ```
 
+To save settings from a script the way the page does, send them as a form to the
+app itself, with the header `X-Whisper-Action: save`:
+
+```sh
+curl --anyauth -u admin:pass -H 'X-Whisper-Action: save' \
+  --data-urlencode 'Language=en' \
+  --data-urlencode 'InitialPrompt=Axis, Kathryn, north gate' \
+  'http://<camera>/local/Whisper_Subtitles/config/settings'
+```
+
+The answer is `OK`. The same address without data lists all settings as JSON,
+without the passwords. Up to version 1.9.6-2 the app took changes in a link
+(`config/settings?action=update&...`); newer versions refuse that.
+
 ### Subtitle appearance
 
 | Setting             | Default   | Meaning                                                       |
@@ -307,6 +321,10 @@ HTTP servers listen on loopback only, behind the camera's web server, so they
 inherit the device's authentication and TLS: the HTTP API on `127.0.0.1:2721`
 (any user with *viewer* rights or higher) and the Settings page's API on
 `127.0.0.1:2722` (admin only). The optional MQTT client is outbound only.
+
+Settings are changed only by a POST request with the header
+`X-Whisper-Action: save`. Another website that is open in the same browser can't
+send that header, so it can't change the settings with your camera login.
 
 > By default a TLS connection to the MQTT broker does **not** validate the
 > broker's certificate, which suits self-signed brokers on a trusted network. Set

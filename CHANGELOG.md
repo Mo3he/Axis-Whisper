@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## Unreleased
 
+- **Settings can no longer be changed by another website** that is open in the
+  same browser while you are logged in to the camera. The app's page now saves
+  with a POST request, so passwords are no longer part of an address either.
+  **Scripts** that changed settings through `config/settings?action=update` must
+  change: send the settings as a form in a POST request to `config/settings`,
+  with the header `X-Whisper-Action: save`. `param.cgi` works as before.
 - New look for the app's page, like Event Engine and the camera's own pages: a
   menu on the left, light and dark, and a layout for phones. It opens on the
   new **Transcripts** page, which shows what the app hears. All settings are the

@@ -38,9 +38,31 @@ static gboolean is_secret_name(const char *name) {
     return FALSE;
 }
 
+static gboolean is_setting_name(const char *name) {
+    for (guint i = 0; i < g_n_settings; i++)
+        if (g_strcmp0(name, g_setting_names[i]) == 0)
+            return TRUE;
+    return FALSE;
+}
+
+/* A page of another website can send a form with the login the browser keeps
+ * for the camera, but it can't add this header. */
+#define ACTION_HEADER "X-Whisper-Action"
+#define MAX_BODY 65536
+#define MAX_HEADERS 100
+#define REQUEST_TIMEOUT_SEC 30
+
 struct req_ctx {
     GSocketConnection *conn;
     GDataInputStream *din;
+    char *line; /* request line, cut into the path by on_request_line() */
+    char *path;
+    char *query; /* NULL without one */
+    gboolean post;
+    gboolean has_action;
+    guint n_headers;
+    gint64 body_len; /* -1 without a usable Content-Length */
+    char *body;
 };
 
 static void client_free(struct sse_client *c) {
@@ -56,20 +78,28 @@ static gboolean write_all(GOutputStream *out, const char *data, gsize len) {
     return g_output_stream_write_all(out, data, len, NULL, NULL, NULL);
 }
 
+static guint16 conn_local_port(GSocketConnection *conn);
+
 static void send_simple(GSocketConnection *conn,
                         const char *status,
                         const char *content_type,
                         const char *body) {
     GOutputStream *out = g_io_stream_get_output_stream(G_IO_STREAM(conn));
     gsize blen = body != NULL ? strlen(body) : 0;
-    char *hdr = g_strdup_printf("HTTP/1.1 %s\r\n"
-                                "Content-Type: %s\r\n"
-                                "Content-Length: %zu\r\n"
-                                "Access-Control-Allow-Origin: *\r\n"
-                                "Cache-Control: no-store\r\n"
-                                "Connection: close\r\n"
-                                "\r\n",
-                                status, content_type, blen);
+    /* Pages of other sites may read the transcripts, not the settings. */
+    gboolean config = conn_local_port(conn) == g_config_port;
+    char *hdr = g_strdup_printf(
+        "HTTP/1.1 %s\r\n"
+        "Content-Type: %s\r\n"
+        "Content-Length: %zu\r\n"
+        "%s"
+        "Cache-Control: no-store\r\n"
+        "Connection: close\r\n"
+        "\r\n",
+        status,
+        content_type,
+        blen,
+        config ? "" : "Access-Control-Allow-Origin: *\r\n");
     write_all(out, hdr, strlen(hdr));
     if (blen > 0)
         write_all(out, body, blen);
@@ -131,6 +161,8 @@ static void req_ctx_free(struct req_ctx *ctx, gboolean close_conn) {
         g_object_unref(ctx->din);
     if (ctx->conn != NULL)
         g_object_unref(ctx->conn);
+    g_free(ctx->line);
+    g_free(ctx->body);
     g_free(ctx);
 }
 
@@ -147,128 +179,85 @@ static guint16 conn_local_port(GSocketConnection *conn) {
     return port;
 }
 
-/* Handle the admin settings endpoint. query is the raw query string (may be
- * NULL). action=list returns all settings as JSON; action=update stores the
- * given Name=value pairs, applies live ones and persists them. */
-static void handle_config(GSocketConnection *conn, const char *query) {
-    gchar *action = NULL;
-    if (query != NULL) {
-        gchar **pairs = g_strsplit(query, "&", -1);
-        for (gchar **p = pairs; *p != NULL; p++) {
-            char *eq = strchr(*p, '=');
-            if (eq == NULL)
-                continue;
-            *eq = '\0';
-            if (g_strcmp0(*p, "action") == 0) {
-                action = g_strdup(eq + 1);
-                break;
-            }
+/* Store the Name=value pairs of a form body, apply the live ones and save.
+ * Names that are no setting are left out. */
+static void update_settings(GSocketConnection *conn, char *body) {
+    gchar **pairs = g_strsplit(g_strdelimit(body, "+", ' '), "&", -1);
+    for (gchar **p = pairs; *p != NULL; p++) {
+        char *eq = strchr(*p, '=');
+        if (eq == NULL)
+            continue;
+        *eq = '\0';
+        gchar *dk = g_uri_unescape_string(*p, NULL);
+        gchar *dv = g_uri_unescape_string(eq + 1, NULL);
+        /* Leave a password unchanged when the field is submitted empty
+         * (the settings are listed without the current value). */
+        if (is_setting_name(dk) && dv != NULL && !(dv[0] == '\0' && is_secret_name(dk))) {
+            if (is_secret_name(dk))
+                settings_store_secret(dk, dv, g_secret_cb, g_secret_user);
+            else
+                settings_set(dk, dv);
+            if (g_apply_cb != NULL)
+                g_apply_cb(dk, dv, g_apply_user);
         }
-        g_strfreev(pairs);
+        g_free(dk);
+        g_free(dv);
     }
-
-    if (action == NULL || g_strcmp0(action, "list") == 0) {
-        GString *body = g_string_new(NULL);
-        settings_to_json(body, g_setting_names, g_n_settings, g_secret_names,
-                         g_n_secret);
-        send_simple(conn, "200 OK", "application/json", body->str);
-        g_string_free(body, TRUE);
-        g_free(action);
-        return;
-    }
-
-    if (g_strcmp0(action, "update") == 0) {
-        gchar **pairs = query != NULL ? g_strsplit(query, "&", -1) : NULL;
-        for (gchar **p = pairs; p != NULL && *p != NULL; p++) {
-            char *eq = strchr(*p, '=');
-            if (eq == NULL)
-                continue;
-            *eq = '\0';
-            const char *k = *p;
-            const char *v = eq + 1;
-            if (g_strcmp0(k, "action") == 0)
-                continue;
-            gchar *dk = g_uri_unescape_string(k, NULL);
-            gchar *dv = g_uri_unescape_string(v, NULL);
-            /* Leave a password unchanged when the field is submitted empty
-             * (the list action never returns the current value). */
-            if (dk != NULL && dv != NULL &&
-                !(dv[0] == '\0' && is_secret_name(dk))) {
-                if (is_secret_name(dk))
-                    settings_store_secret(dk, dv, g_secret_cb, g_secret_user);
-                else
-                    settings_set(dk, dv);
-                if (g_apply_cb != NULL)
-                    g_apply_cb(dk, dv, g_apply_user);
-            }
-            g_free(dk);
-            g_free(dv);
-        }
-        if (pairs != NULL)
-            g_strfreev(pairs);
-        gboolean ok = settings_save();
-        send_simple(conn, ok ? "200 OK" : "500 Internal Server Error",
-                    "text/plain", ok ? "OK\n" : "could not save settings\n");
-        g_free(action);
-        return;
-    }
-
-    send_simple(conn, "400 Bad Request", "text/plain", "unknown action\n");
-    g_free(action);
+    g_strfreev(pairs);
+    gboolean ok = settings_save();
+    send_simple(
+        conn, ok ? "200 OK" : "500 Internal Server Error", "text/plain", ok ? "OK\n" : "could not save settings\n");
 }
 
-static void on_request_line(GObject *source, GAsyncResult *res, gpointer user) {
-    (void)source;
-    struct req_ctx *ctx = user;
-    GError *err = NULL;
-    gsize len = 0;
-    char *line =
-        g_data_input_stream_read_line_finish(ctx->din, res, &len, &err);
-    if (line == NULL) {
-        if (err != NULL)
-            g_clear_error(&err);
-        req_ctx_free(ctx, TRUE);
+/* The admin settings endpoint: GET lists all settings as JSON, POST with the
+ * action header changes the given ones. */
+static void handle_config(struct req_ctx *ctx) {
+    if (ctx->post) {
+        if (!ctx->has_action) {
+            syslog(LOG_WARNING, "rejected POST without " ACTION_HEADER);
+            send_simple(ctx->conn, "403 Forbidden", "text/plain", "missing header " ACTION_HEADER ": save\n");
+            return;
+        }
+        update_settings(ctx->conn, ctx->body);
         return;
     }
 
-    /* Parse "GET <path> HTTP/1.1"; only the path matters. Routing is by
-     * suffix so it works regardless of how the reverse proxy rewrites the
-     * path prefix. */
-    char *path = NULL;
-    if (strncmp(line, "GET ", 4) == 0) {
-        path = line + 4;
-        char *sp = strchr(path, ' ');
-        if (sp != NULL)
-            *sp = '\0';
-    }
-
-    if (path == NULL) {
-        send_simple(ctx->conn, "405 Method Not Allowed", "text/plain",
-                    "only GET is supported\n");
-        g_free(line);
-        req_ctx_free(ctx, FALSE);
+    /* Changes by GET worked up to 1.9.6-2. */
+    gchar **pairs = g_strsplit(ctx->query != NULL ? ctx->query : "", "&", -1);
+    gboolean list = TRUE;
+    for (gchar **p = pairs; *p != NULL; p++)
+        if (g_str_has_prefix(*p, "action="))
+            list = strcmp(*p, "action=list") == 0;
+    g_strfreev(pairs);
+    if (!list) {
+        send_simple(
+            ctx->conn,
+            "405 Method Not Allowed",
+            "text/plain",
+            "change settings with POST and the header " ACTION_HEADER ": save\n");
         return;
     }
+    GString *body = g_string_new(NULL);
+    settings_to_json(body, g_setting_names, g_n_settings, g_secret_names, g_n_secret);
+    send_simple(ctx->conn, "200 OK", "application/json", body->str);
+    g_string_free(body, TRUE);
+}
 
-    /* Separate the query string from the path (keep the query for /settings). */
-    char *query = NULL;
-    char *q = strchr(path, '?');
-    if (q != NULL) {
-        *q = '\0';
-        query = q + 1;
-    }
+/* Answer a request that was read completely, and free it. */
+static void handle_request(struct req_ctx *ctx) {
+    const char *path = ctx->path;
 
     /* Settings endpoint: only honoured on the admin config port so a viewer
      * cannot reach it through the viewer API reverseProxy route. */
     if (conn_local_port(ctx->conn) == g_config_port &&
         g_str_has_suffix(path, "/settings")) {
-        handle_config(ctx->conn, query);
-        g_free(line);
+        handle_config(ctx);
         req_ctx_free(ctx, FALSE);
         return;
     }
 
     if (g_str_has_suffix(path, "/stream")) {
+        g_socket_set_timeout(g_socket_connection_get_socket(ctx->conn), 0);
         GOutputStream *out =
             g_io_stream_get_output_stream(G_IO_STREAM(ctx->conn));
         const char *hdr = "HTTP/1.1 200 OK\r\n"
@@ -292,7 +281,6 @@ static void on_request_line(GObject *source, GAsyncResult *res, gpointer user) {
             }
             g_string_free(ev, TRUE);
         }
-        g_free(line);
         req_ctx_free(ctx, FALSE); /* connection kept open for SSE */
         return;
     }
@@ -316,8 +304,102 @@ static void on_request_line(GObject *source, GAsyncResult *res, gpointer user) {
                     "{\"error\":\"not found\"}");
     }
 
-    g_free(line);
     req_ctx_free(ctx, FALSE);
+}
+
+static void on_body(GObject *source, GAsyncResult *res, gpointer user) {
+    struct req_ctx *ctx = user;
+    gsize got = 0;
+    if (!g_input_stream_read_all_finish(G_INPUT_STREAM(source), res, &got, NULL) || got != (gsize)ctx->body_len) {
+        req_ctx_free(ctx, TRUE);
+        return;
+    }
+    handle_request(ctx);
+}
+
+/* All headers are read: go on with the body of a POST, or answer. */
+static void on_headers_done(struct req_ctx *ctx) {
+    if (!ctx->post) {
+        handle_request(ctx);
+        return;
+    }
+    if (conn_local_port(ctx->conn) != g_config_port) {
+        send_simple(ctx->conn, "405 Method Not Allowed", "text/plain", "only GET is supported\n");
+        req_ctx_free(ctx, FALSE);
+        return;
+    }
+    if (ctx->body_len < 0 || ctx->body_len > MAX_BODY) {
+        send_simple(
+            ctx->conn,
+            ctx->body_len < 0 ? "411 Length Required" : "413 Content Too Large",
+            "text/plain",
+            "unusable Content-Length\n");
+        req_ctx_free(ctx, FALSE);
+        return;
+    }
+    ctx->body = g_malloc0(ctx->body_len + 1);
+    g_input_stream_read_all_async(
+        G_INPUT_STREAM(ctx->din), ctx->body, ctx->body_len, G_PRIORITY_DEFAULT, NULL, on_body, ctx);
+}
+
+static void on_header_line(GObject *source, GAsyncResult *res, gpointer user) {
+    (void)source;
+    struct req_ctx *ctx = user;
+    char *line = g_data_input_stream_read_line_finish(ctx->din, res, NULL, NULL);
+    if (line == NULL || ++ctx->n_headers > MAX_HEADERS) {
+        g_free(line);
+        req_ctx_free(ctx, TRUE);
+        return;
+    }
+    if (line[0] == '\0') {
+        g_free(line);
+        on_headers_done(ctx);
+        return;
+    }
+    char *colon = strchr(line, ':');
+    if (colon != NULL) {
+        *colon = '\0';
+        const char *value = g_strstrip(colon + 1);
+        if (g_ascii_strcasecmp(line, ACTION_HEADER) == 0)
+            ctx->has_action = value[0] != '\0';
+        else if (
+            g_ascii_strcasecmp(line, "Content-Length") == 0 &&
+            !g_ascii_string_to_signed(value, 10, 0, G_MAXINT64, &ctx->body_len, NULL))
+            ctx->body_len = -1;
+    }
+    g_free(line);
+    g_data_input_stream_read_line_async(ctx->din, G_PRIORITY_DEFAULT, NULL, on_header_line, ctx);
+}
+
+static void on_request_line(GObject *source, GAsyncResult *res, gpointer user) {
+    (void)source;
+    struct req_ctx *ctx = user;
+    char *line = g_data_input_stream_read_line_finish(ctx->din, res, NULL, NULL);
+    if (line == NULL) {
+        req_ctx_free(ctx, TRUE);
+        return;
+    }
+    ctx->line = line;
+
+    /* "GET <path> HTTP/1.1". Routing is by suffix so it works regardless of
+     * how the reverse proxy rewrites the path prefix. */
+    ctx->post = strncmp(line, "POST ", 5) == 0;
+    if (!ctx->post && strncmp(line, "GET ", 4) != 0) {
+        send_simple(ctx->conn, "405 Method Not Allowed", "text/plain", "only GET and POST are supported\n");
+        req_ctx_free(ctx, FALSE);
+        return;
+    }
+    ctx->path = line + (ctx->post ? 5 : 4);
+    char *sp = strchr(ctx->path, ' ');
+    if (sp != NULL)
+        *sp = '\0';
+    char *q = strchr(ctx->path, '?');
+    if (q != NULL) {
+        *q = '\0';
+        ctx->query = q + 1;
+    }
+    ctx->body_len = -1;
+    g_data_input_stream_read_line_async(ctx->din, G_PRIORITY_DEFAULT, NULL, on_header_line, ctx);
 }
 
 static gboolean on_incoming(GSocketService *service,
@@ -330,6 +412,8 @@ static gboolean on_incoming(GSocketService *service,
 
     struct req_ctx *ctx = g_new0(struct req_ctx, 1);
     ctx->conn = g_object_ref(connection);
+    /* A client that stops half way must not keep its request forever. */
+    g_socket_set_timeout(g_socket_connection_get_socket(connection), REQUEST_TIMEOUT_SEC);
     GInputStream *in = g_io_stream_get_input_stream(G_IO_STREAM(connection));
     ctx->din = g_data_input_stream_new(in);
     g_data_input_stream_set_newline_type(ctx->din,

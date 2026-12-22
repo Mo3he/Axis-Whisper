@@ -3,7 +3,9 @@
  * reverseProxy routes so the device handles auth and TLS. Main loop only.
  *
  *   api_port (viewer):   /latest, /history (JSON), /stream (SSE)
- *   config_port (admin): /settings?action=list | action=update&Name=val
+ *   config_port (admin): /settings: GET lists the settings, POST with the
+ *                        header X-Whisper-Action: save and a form body
+ *                        (Name=value&...) changes them
  */
 #ifndef WEBAPI_H
 #define WEBAPI_H

@@ -281,11 +281,17 @@
     statusEl.className = "msg" + (kind ? " " + kind : "");
   }
 
-  function param(action, query) {
-    // Settings are served by the app itself (admin reverseProxy route), so the
-    // page works on devices that do not serve VAPIX param.cgi (e.g. the S3008).
-    var url = "config/settings?action=" + action + (query ? "&" + query : "");
-    return fetch(url, { credentials: "same-origin", cache: "no-store" })
+  // Reads the settings, or saves those in form. They are served by the app
+  // itself (admin reverseProxy route), so the page works on devices that do not
+  // serve VAPIX param.cgi (e.g. the S3008).
+  function settings(form) {
+    var options = { credentials: "same-origin", cache: "no-store" };
+    if (form) {
+      options.method = "POST";
+      options.headers = { "Content-Type": "application/x-www-form-urlencoded", "X-Whisper-Action": "save" };
+      options.body = form;
+    }
+    return fetch("config/settings", options)
       .then(function (r) {
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.text();
@@ -294,7 +300,7 @@
 
   function load() {
     setStatus("Loading...");
-    return param("list").then(function (text) {
+    return settings().then(function (text) {
       var map = {};
       try { map = JSON.parse(text); } catch (e) { map = {}; }
       FIELDS.forEach(function (name) {
@@ -343,7 +349,7 @@
     });
     setStatus("Saving...");
     setBusy(true);
-    param("update", parts.join("&")).then(function (text) {
+    settings(parts.join("&")).then(function (text) {
       if (!/OK/i.test(text)) {
         setStatus("Device response: " + text.trim(), "err");
         return;
@@ -408,7 +414,7 @@
       setState("connected", "Running");
       showLines(lines, "Nothing heard yet.");
     }).catch(function () {
-      return get("config/settings?action=list").then(function () {
+      return get("config/settings").then(function () {
         setState("connected", "Running");
         showLines([], apiOn ? "The app does not answer." : "The HTTP API is off, so the transcripts cannot be shown here. Turn it on under Settings.");
       }).catch(function () {

@@ -18,6 +18,7 @@ const sampleSettings = {
   InferenceThreads: "2",
   Language: "en",
   Translate: "no",
+  InitialPrompt: "",
   MaxTokens: "128",
   TemperatureFallback: "no",
   ModelUrl: "",
@@ -53,17 +54,15 @@ function textResponse(body, status = 200) {
   return new Response(body, { status, headers: { "Content-Type": "text/plain" } });
 }
 
-window.fetch = async (input) => {
+window.fetch = async (input, options = {}) => {
   const url = new URL(typeof input === "string" ? input : input.url, location.href);
   if (url.origin !== location.origin) return textResponse("Offline preview blocks external requests.", 403);
   if (url.pathname.endsWith("/config/settings")) {
-    if (url.searchParams.get("action") === "list") return textResponse(JSON.stringify(sampleSettings));
-    if (url.searchParams.get("action") === "update") {
-      for (const [key, value] of url.searchParams) {
-        if (key !== "action" && Object.hasOwn(sampleSettings, key)) sampleSettings[key] = value;
-      }
-      return textResponse("OK\n");
+    if (options.method !== "POST") return textResponse(JSON.stringify(sampleSettings));
+    for (const [key, value] of new URLSearchParams(options.body)) {
+      if (Object.hasOwn(sampleSettings, key)) sampleSettings[key] = value;
     }
+    return textResponse("OK\n");
   }
   if (url.pathname.endsWith("/api/history"))
     return textResponse(JSON.stringify({ transcripts: sampleTranscripts }));
