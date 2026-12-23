@@ -1877,10 +1877,16 @@ int main(void) {
     openlog(APP_NAME, LOG_PID, LOG_USER);
     syslog(LOG_INFO, "starting %s", APP_NAME);
 
+    /* First, before a library installs GLib's signal handler: a stop that arrives
+     * while the app starts (AXIS OS restarts it right after an install) waits for
+     * the main loop. Added later, it was lost, and AXIS OS killed the app after 90 s. */
+    g_loop = g_main_loop_new(NULL, FALSE);
+    g_unix_signal_add(SIGTERM, signal_handler_cb, NULL);
+    g_unix_signal_add(SIGINT, signal_handler_cb, NULL);
+
     /* Give fontconfig (used by cairo text rendering) a writable cache dir */
     setenv("XDG_CACHE_HOME", PKG_DIR "/localdata", 0);
 
-    g_loop = g_main_loop_new(NULL, FALSE);
     transcript_init();
     curl_global_init(CURL_GLOBAL_DEFAULT);
 
@@ -2032,8 +2038,6 @@ int main(void) {
                "Settings page. Set RemoteAudioHost (or enable the camera mic) "
                "and restart the app.");
 
-    g_unix_signal_add(SIGTERM, signal_handler_cb, NULL);
-    g_unix_signal_add(SIGINT, signal_handler_cb, NULL);
     g_timeout_add(500, expire_cb, NULL);
 
     /* Resolve a user-supplied model (downloaded from ModelUrl) before the
