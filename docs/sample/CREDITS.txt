@@ -1,0 +1,30 @@
+Sample video on the Whisper Subtitles project page
+
+Picture
+  MEVA (Multiview Extended Video with Activities) dataset, https://mevadata.org/
+  by Kitware Inc. and IARPA. License: CC BY 4.0,
+  https://creativecommons.org/licenses/by/4.0/
+  License file: https://mevadata.org/resources/MEVA-data-license.txt
+  The people in it are actors hired for the dataset. MEVA does not endorse this
+  project. The material comes without warranties (see the license).
+  Source file: drops-123-r13/2018-03-07/10/2018-03-07.10-50-00.10-55-00.bus.G331.r13.avi
+  from 242 s, 27 s long.
+  Changes: cut, scaled to 960x540 and 15 frames per second, original sound not
+  used, speech and subtitles added.
+
+Speech
+  "The Fox and the Grapes" from LibriVox, Aesop's Fables, volume 1,
+  https://archive.org/details/aesop_fables_volume_one_librivox
+  File fables_01_01_aesop_64kb.mp3 from 16.7 s, 25 s long. LibriVox recordings
+  are in the public domain. The speech was recorded separately: the people in
+  the picture are not saying it.
+
+Subtitles
+  Written and drawn by the code of Whisper Subtitles (common/app/axiswhisper.c)
+  with whisper.cpp v1.9.6 and the model ggml-base.en-q5_1, run on a PC instead
+  of a camera. No text was written or corrected by hand.
+  Settings changed from the defaults: Live streaming captions off, Silence
+  timeout 400 ms, Maximum phrase 10 s, Font size Small.
+  A camera shows each line a few seconds later than this video does.
+
+The video and poster are not under this repository's own license.
